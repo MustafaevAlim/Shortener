@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Управление и Аналитика коротких ссылок</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            background: #f9f9f9;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #2C3E50;
+            margin-bottom: 30px;
+        }
+        .container {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        form {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px #ccc;
+            flex: 1 1 350px;
+            min-width: 300px;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+        }
+        input[type="text"], select {
+            width: 100%;
+            padding: 7px 10px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-top: 5px;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+        }
+        button {
+            padding: 10px 20px;
+            background: #3498DB;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #2980B9;
+        }
+        .analytics-results {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px #ccc;
+            margin-top: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+            font-size: 14px;
+            word-break: break-word;
+        }
+        th {
+            background-color: #2980B9;
+            color: white;
+        }
+        .visit-count {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #2C3E50;
+        }
+        .error-message {
+            color: red;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+        #message {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Управление и Аналитика коротких ссылок</h1>
+
+<div class="container">
+    <!-- Форма создания ссылки -->
+    <form id="create_link">
+        <h2>Создать короткую ссылку</h2>
+        <label for="old_link">Старая ссылка:</label>
+        <input type="text" id="old_link" name="old_link" required>
+
+        <label for="new_link">Новая ссылка (уникальная):</label>
+        <input type="text" id="new_link" name="new_link">
+
+        <button type="submit">Создать</button>
+        <div id="message"></div>
+    </form>
+
+    <!-- Форма аналитики -->
+    <form id="analytics_form">
+        <h2>Посмотреть аналитику</h2>
+        <label for="short_link">Введите короткую ссылку для аналитики:</label>
+        <input type="text" id="short_link" name="short_link" placeholder="например, wb_school.ru" required>
+        <button type="submit">Показать аналитику</button>
+
+        <div id="error_message" class="error-message"></div>
+
+        <div class="analytics-results" id="analytics_results" style="display:none;">
+            <h2>Аналитика для: <span id="result_short_link"></span></h2>
+            <div class="visit-count">Количество переходов: <span id="result_visit_count"></span></div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>User-Agent</th>
+                        <th>Время посещения</th>
+                    </tr>
+                </thead>
+                <tbody id="result_data"></tbody>
+            </table>
+        </div>
+    </form>
+
+    <!-- Форма агрегации -->
+    <form id="aggregate_form">
+        <h2>Агрегировать данные</h2>
+        <label for="aggregate_short_link">Короткая ссылка:</label>
+        <input type="text" id="aggregate_short_link" name="aggregate_short_link" placeholder="wb_school.ru" required>
+
+        <label for="aggregate_by">Агрегировать по:</label>
+        <select id="aggregate_by" name="aggregate_by">
+            <option value="user_agent">User-Agent</option>
+            <option value="day">Дням</option>
+            <option value="month">Месяцам</option>
+        </select>
+
+        <button type="submit">Показать агрегацию</button>
+
+        <div id="aggregate_error" class="error-message"></div>
+
+        <div class="analytics-results" id="aggregate_results" style="display:none;">
+            <h2>Результаты агрегации для: <span id="aggregate_result_link"></span></h2>
+            <table>
+                <thead>
+                    <tr id="aggregate_table_header">
+                        <!-- Заголовки динамические -->
+                    </tr>
+                </thead>
+                <tbody id="aggregate_table_body">
+                    <!-- Данные -->
+                </tbody>
+            </table>
+        </div>
+    </form>
+</div>
+
+<script>
+    const createLinkForm = document.getElementById("create_link");
+    const messageDiv = document.getElementById("message");
+
+    createLinkForm.addEventListener('submit', function(event) {
+        event.preventDefault();
+        const formData = new FormData(createLinkForm);
+        const data = new URLSearchParams(formData);
+
+        fetch("http://0.0.0.0:8080/shorten", {
+            method: "POST",
+            body: data,
+        })
+        .then(response => {
+            if (response.ok) {
+                messageDiv.style.color = "green";
+                messageDiv.textContent = 'Короткая ссылка успешно создана!';
+                createLinkForm.reset();
+            } else {
+                messageDiv.style.color = "red";
+                messageDiv.textContent = 'Ошибка при создании ссылки.';
+            }
+        })
+        .catch(() => {
+            messageDiv.style.color = "red";
+            messageDiv.textContent = 'Ошибка сети. Попробуйте позже.';
+        });
+    });
+
+    const analyticsForm = document.getElementById('analytics_form');
+    const resultsDiv = document.getElementById('analytics_results');
+    const errorDiv = document.getElementById('error_message');
+    const shortLinkSpan = document.getElementById('result_short_link');
+    const visitCountSpan = document.getElementById('result_visit_count');
+    const dataTbody = document.getElementById('result_data');
+
+    analyticsForm.addEventListener('submit', function(event) {
+        event.preventDefault();
+        errorDiv.textContent = '';
+        resultsDiv.style.display = 'none';
+        dataTbody.innerHTML = '';
+
+        const shortLink = document.getElementById('short_link').value.trim();
+        if (!shortLink) {
+            errorDiv.textContent = 'Пожалуйста, введите короткую ссылку.';
+            return;
+        }
+
+        fetch(`http://0.0.0.0:8080/analytics/${encodeURIComponent(shortLink)}`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Не удалось получить данные аналитики.');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (!data || !data.short_link) {
+                    throw new Error('Данные аналитики отсутствуют.');
+                }
+
+                shortLinkSpan.textContent = data.short_link;
+                visitCountSpan.textContent = data.visit_count ?? 0;
+
+                if (Array.isArray(data.data) && data.data.length > 0) {
+                    data.data.forEach(item => {
+                        const tr = document.createElement('tr');
+
+                        const userAgentTd = document.createElement('td');
+                        userAgentTd.textContent = item.user_agent;
+                        tr.appendChild(userAgentTd);
+
+                        const visitTimeTd = document.createElement('td');
+                        const visitTime = new Date(item.visit_time);
+                        visitTimeTd.textContent = visitTime.toLocaleString();
+                        tr.appendChild(visitTimeTd);
+
+                        dataTbody.appendChild(tr);
+                    });
+                } else {
+                    const tr = document.createElement('tr');
+                    const td = document.createElement('td');
+                    td.colSpan = 2;
+                    td.textContent = 'Нет данных о посещениях';
+                    tr.appendChild(td);
+                    dataTbody.appendChild(tr);
+                }
+
+                resultsDiv.style.display = 'block';
+            })
+            .catch(error => {
+                errorDiv.textContent = error.message;
+            });
+    });
+
+    const aggregateForm = document.getElementById('aggregate_form');
+    const aggregateResultsDiv = document.getElementById('aggregate_results');
+    const aggregateErrorDiv = document.getElementById('aggregate_error');
+    const aggregateResultLinkSpan = document.getElementById('aggregate_result_link');
+    const aggregateTableHeader = document.getElementById('aggregate_table_header');
+    const aggregateTableBody = document.getElementById('aggregate_table_body');
+
+    aggregateForm.addEventListener('submit', function(event) {
+        event.preventDefault();
+        aggregateErrorDiv.textContent = '';
+        aggregateResultsDiv.style.display = 'none';
+        aggregateTableHeader.innerHTML = '';
+        aggregateTableBody.innerHTML = '';
+
+        const shortLink = document.getElementById('aggregate_short_link').value.trim();
+        const aggregateBy = document.getElementById('aggregate_by').value;
+
+        if (!shortLink) {
+            aggregateErrorDiv.textContent = 'Пожалуйста, введите короткую ссылку.';
+            return;
+        }
+
+        const url = `http://0.0.0.0:8080/analytics_aggregate/${encodeURIComponent(shortLink)}?aggregate_by=${encodeURIComponent(aggregateBy)}`;
+
+        fetch(url)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Не удалось получить агрегированные данные.');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (!data || !data.short_link || !data.results) {
+                    throw new Error('Данные агрегации отсутствуют.');
+                }
+
+                aggregateResultLinkSpan.textContent = data.short_link;
+
+                if (aggregateBy === "user_agent") {
+                    aggregateTableHeader.innerHTML = '<th>User-Agent</th><th>Количество переходов</th>';
+                    data.results.forEach(item => {
+                        const tr = document.createElement('tr');
+
+                        const uaTd = document.createElement('td');
+                        uaTd.textContent = item.key;
+                        tr.appendChild(uaTd);
+
+                        const countTd = document.createElement('td');
+                        countTd.textContent = item.visit_count;
+                        tr.appendChild(countTd);
+
+                        aggregateTableBody.appendChild(tr);
+                    });
+                } else if (aggregateBy === "day" || aggregateBy === "month") {
+                    aggregateTableHeader.innerHTML = `<th>${aggregateBy === "day" ? "Дата" : "Месяц"}</th><th>Количество переходов</th>`;
+                    data.results.forEach(item => {
+                        const tr = document.createElement('tr');
+
+                        const dateTd = document.createElement('td');
+                        dateTd.textContent = item.key;
+                        tr.appendChild(dateTd);
+
+                        const countTd = document.createElement('td');
+                        countTd.textContent = item.visit_count;
+                        tr.appendChild(countTd);
+
+                        aggregateTableBody.appendChild(tr);
+                    });
+                }
+
+                aggregateResultsDiv.style.display = 'block';
+            })
+            .catch(error => {
+                aggregateErrorDiv.textContent = error.message;
+            });
+    });
+</script>
+
+</body>
+</html>
