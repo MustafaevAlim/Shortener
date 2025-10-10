@@ -15,3 +15,18 @@
  - PostgreSQL для хранения информации о ссылках и переходах
  - Redis для кэширования популярных ссылок
  - Web UI на HTML + JS для тестирования и просмотра статистики
+
+## Запуск
+Создать файл .env по примеру .env.example.
+Запустить контейнер с сервисом:
+    
+    docker-compose up --build -d
+
+PostgreSQL и Redis запускаются в отдельных контейнерах
+
+## HTTP API
+ - **POST /shorten** - cоздать новую сокращённую ссылку
+ - **GET /s/{short_url}** - Перенаправление по короткой ссылке
+ - **GET /analytics/{short_url}** - Получение аналитики по ссылке
+- **GET /analytics_aggregate/{short_url}?aggregate_by=$(mode)** - агрегировать данные по дням, месяцам и user-agent
+
