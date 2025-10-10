@@ -5,8 +5,6 @@ DATABASE_URL=postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@$(POSTGRES_HOST):5
 
 MIGRATE=migrate -path ./migrations -database $(DATABASE_URL)
 
-CONTAINER=level0-backend-1
-
 .PHONY: migrate-up migrate-down migrate-version migrate-force migrate-up-version
 
 migrate-up:
